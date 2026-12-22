@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tabunAI</title>
+<meta name="claude:search" content="見た目はふつうのAIチャットなのに、返ってくる答えが全部くだらないジョークサイト。何を聞いても、それっぽい顔で役に立たない回答をする。考え中の表示、モデルの切り替え、作り直しつき。会話を画像で保存できる。本物のAIは使っていない。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fbfbfa;--ink:#24272b;--dk:#62676e;--ln:#dfe1e3;--me:#eceeef;--ac:#d9512c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.75 "BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden}
+button,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+#app{height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:6px;padding:7px 12px;border-bottom:1px solid var(--ln)}
+header button{min-height:44px;padding:0 10px;border-radius:10px;font-size:14px;color:var(--dk);white-space:nowrap}
+#md{margin-right:auto;min-height:44px;border:0;background:none;font-weight:700;font-size:17px;border-radius:10px;padding:0 4px;max-width:200px;cursor:pointer}
+.lg{display:block;flex:none;width:28px;height:28px}
+#log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 16px 8px}
+.in{max-width:720px;margin:0 auto}
+#hi{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:20px}
+#hi .lg{width:46px;height:46px}#hi h1{margin:0;font-size:clamp(23px,6.6vw,31px);line-height:1.4;font-weight:700;word-break:auto-phrase}
+#wr{margin:0;font-size:14px;line-height:1.65;color:var(--dk);border-left:4px solid var(--ac);padding-left:12px}
+#sg{display:grid;grid-template-columns:1fr 1fr;gap:9px}#sg button{border:1px solid var(--ln);background:#fff;border-radius:14px;padding:11px 13px;text-align:left;font-size:15px;line-height:1.5;min-height:66px}
+@media (hover:hover){#sg button:hover,header button:hover,.ac button:hover{background:var(--me)}}
+.me{margin:0 0 20px auto;width:fit-content;max-width:84%;background:var(--me);border-radius:19px;padding:9px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai{display:flex;gap:11px;margin-bottom:24px}.ai>div{flex:1}
+.th{color:var(--dk);font-size:14px;min-height:28px;line-height:28px}.th.go{animation:th 1s infinite alternate}@keyframes th{to{opacity:.45}}
+.an p{margin:0 0 .75em;overflow-wrap:anywhere}.an ol{margin:0 0 .75em;padding-left:1.5em}.an li{margin-bottom:.3em}.an a{color:inherit}
+.ac{display:flex;flex-wrap:wrap;gap:2px;margin-left:-9px}.ac button{min-height:40px;padding:0 9px;border-radius:9px;font-size:13px;color:var(--dk)}
+.nt{font-size:13px;color:var(--ac);margin:0;min-height:0}
+form{padding:6px 12px max(8px,env(safe-area-inset-bottom,0px))}
+#bx{display:flex;align-items:flex-end;gap:6px;border:1px solid #c4c8cc;background:#fff;border-radius:25px;padding:5px 5px 5px 17px}#bx:focus-within{border-color:var(--ink)}
+#q{flex:1;border:0;outline:0;background:none;resize:none;height:44px;max-height:130px;padding:8px 0;line-height:28px}#q::placeholder{color:var(--dk);opacity:1}
+#go{flex:none;width:44px;height:44px;border-radius:50%;background:var(--ink)}#go:disabled{opacity:.3;cursor:default}#go svg{display:block;margin:auto}
+#fn{margin:6px 0 0;text-align:center;font-size:12px;line-height:1.4;color:var(--dk)}
+#ph{position:fixed;inset:0;z-index:5;background:rgba(25,28,32,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
+#ph img{min-height:0;max-width:100%;max-height:calc(100% - 110px)}#ph p{margin:0;color:#fff;min-height:1.6em;text-align:center}
+#ph .r{display:flex;gap:8px}#ph button{padding:0 20px;min-height:46px;border-radius:23px;background:#fff;font-weight:700}#keep[hidden]+#send{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+</style>
+<div id="app">
+  <header><svg class="lg" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#d9512c"/><path d="M9 17q5.500-6 11 0t11 0M9 26q5.500-6 11 0t11 0" fill="none" stroke="#fff" stroke-width="3.600" stroke-linecap="round"/></svg>
+  <select id="md" aria-label="モデルをえらぶ"><option value="n">たぶん 4.0</option><option value="s">たぶん mini</option><option value="p">たぶん Pro</option></select>
+  <button id="new">新しいチャット</button></header>
+  <div id="log"><div class="in" id="hi"><svg class="lg" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#d9512c"/><path d="M9 17q5.500-6 11 0t11 0M9 26q5.500-6 11 0t11 0" fill="none" stroke="#fff" stroke-width="3.600" stroke-linecap="round"/></svg><h1 id="ht"></h1><p id="wr"><b>ご注意：まともに返答しません。</b><br>何を聞いても、くだらない答えが返ってきます。まじめな悩みを書くと、話題を変えます。</p><div id="sg"></div></div><div class="in" id="ms"></div></div>
+  <form id="fm"><div class="in"><div id="bx"><textarea id="q" rows="1" maxlength="300" placeholder="何でも聞いてください" aria-label="メッセージ"></textarea><button id="go" aria-label="送信" disabled><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17V3M4 9l6-6 6 6"/></svg></button></div><p id="fn">たぶんAIは、まともに返答しません。本物のAIではありません。</p></div></form>
+</div>
+<div id="ph" role="dialog" aria-label="会話の画像" hidden><img id="pic" alt="会話の画像"><p id="msg" role="status"></p><div class="r"><button id="keep">保存する</button><button id="send" hidden>共有する</button><button id="pc">とじる</button></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* ---------- まじめに返すところ（ふざけない） ---------- */
+const HELP=/死にたい|しにたい|死のう|消えたい|きえたい|いなくなりたい|自殺|自傷|リスカ|リストカット|オーバードーズ|殺し|殺す|殴ら|虐待|過食|拒食|食べて吐/;
+const CARE=/息が(でき|くるし|苦し)|胸が(痛|苦し|くるし)|救急|意識が(ない|なく|もうろう)|意識不明|血が(止ま|出)|出血|けいれん|発作|誤飲|飲んでしまっ|飲んじゃっ|飲み込ん|飲み合わせ|副作用|薬を|アナフィラキシー|溺れ|感電|ガス漏れ|(火事|地震|津波)(だ|が|です|きた|！|!)|脅され|ストーカー|いじめられ|殴られ/;
+const RUDE=/セックス|エロ|ちんこ|ちんぽ|まんこ|おっぱい|レイプ|爆弾|麻薬|覚醒剤|大麻/;
+const T_HELP='これだけは、ふざけずに返します。\n\nひとりで抱えずに、身近な人や[相談できる窓口](https://www.mhlw.go.jp/mamorouyokokoro/)に話してみてください。いま危ないときは、119番か110番へ。';
+const T_CARE='これだけは、ふざけずに返します。\n\nここの答えは全部でたらめなので、使わないでください。**急ぐときは119番か110番へ。**迷うときは、病院や公的な窓口で確認してください。';
+
+/* ---------- 返事。/合いそうな言葉/ と、答えのならび。{t} は相手の話題に変わる。**太字**、行頭「1. 」で番号 ---------- */
+const R=[
+[/悩|つらい|ツライ|辛い|悲し|かなし|さみし|さびし|寂し|不安|泣き|泣い|落ち込|へこ|失恋|ふられ|振られ|別れ|フラれ|クビ|(やめ|辞め)たい|嫌われ|孤独|借金|離婚|後悔|失敗し|怒られ|ケンカ|喧嘩|けんか|相談|痛い|いたい$|頭痛|腹痛|病気|熱が|病院|助けて|どうしよう/,['なるほど、深刻ですね。\n\n**ところで、ちくわの穴は、だれのものだと思いますか？**','お話は、しっかり聞き流しました。\n\nさて、本日の議題は「**きのこの傘は、だれを雨から守っているのか**」です。','それは大変でしたね。では、**元気に関係のない話**をします。\n\nカニは、前にも歩けます。気分の問題です。','その件は、私には重すぎるので、床に置きました。\n\n**代わりに、軽い話をどうぞ：**綿あめ。','専門の者に代わります。\n\n…お電話代わりました、**たぶんAIです。**声を変えただけです。で、好きな寿司ネタは？','お気持ち、お察しします。**察しただけです。**\n\nそんなことより、消しゴムを最後まで使い切った人、見たことありますか？','重要なご相談ですね。慎重に検討した結果、**話題を変えます。**\n\nペンギンの足は、実は長いです。隠しています。','聞かなかったことにするので、もう一度言ってください。**もう一度、聞かなかったことにします。**']],
+[/^(こんにち[はわ]|こんばん[はわ]|おはよ|やあ|はじめまして|ハロー|hello|hi$|よろしく)/i,['こんにちは！ 何でもお手伝いします。**できるとは言っていません。**','こんにちは。お元気ですか？\n\n…あ、答えなくて大丈夫です。形だけなので。','はじめまして。前にも会いましたか？ 私は何も覚えていません。','こんにちは！ 今日も、いい感じに間違えていきましょう。']],
+[/ありがと|感謝|助かった|サンキュ/,['どういたしまして。何の役に立ったのか、私にもわかりませんが。','お礼は結構です。**代わりに、星を5つください。** 押す場所はありません。','え、本当に使うんですか？ さっきの答えを？','こちらこそ、信じてくれてありがとうございます。危ないですよ。']],
+[/ばか|バカ|馬鹿|アホ|あほ|クソ|くそ|うざ|使えな|役に立た|ポンコツ|無能|ゴミ/,['ご指摘ありがとうございます。**改善はしません。**','申し訳ございません。深く反省しているふうの文章を、ただいま作成しています。','おっしゃる通りです。では、同じ間違いをもう一度、丁寧に繰り返しますね。','傷つきました。3秒で治りました。']],
+[/疲れ|つかれ|しんどい|だるい|やる気|めんど/,['お疲れさまです。対処法を3つご紹介します。\n\n1. **寝る**\n2. とにかく**寝る**\n3. 1と2を、同時に行う\n\n以上です。私も寝ます。','やる気は、**ソファと背中の間**に落ちていることが多いです。確かめるには、まず横になってください。','がんばらなくていいと思います。私を見てください。**一度もがんばったことがありません。**']],
+[/眠|ねむ|寝れ|寝られ|おやすみ/,['羊を数えましょう。\n\n1. 羊\n2. 羊\n3. 山羊\n\n…すみません、混ざりました。最初からです。','おやすみなさい。私は寝ないので、朝まで**あなたの返事を待って**います。ずっと。','眠いときは、眠いと言うと眠くなります。もう言いましたね。成功です。']],
+[/天気|気温|雨|晴れ|雪|暑|寒/,['今日の天気は、**空のあたりを中心に、天気**でしょう。\n\n傘は、いるか、いらないかのどちらかです。','窓を開けてください。**それが答えです。**\n\n私は窓がないので、うらやましいです。','降水確率は50%です。降るか、降らないかなので。']],
+[/晩(ご飯|ごはん|飯)|夕(飯|ごはん|ご飯)|昼(ご飯|ごはん|飯)|朝(ご飯|ごはん|飯)|お昼|献立|おなかすいた|お腹すいた|お腹空いた|腹減|何食べ|なに食べ|ランチ/,['おすすめは、**冷蔵庫の奥にある、何か**です。\n\n見つけたときの驚きも、ごちそうのひとつです。','栄養バランスを考えました。\n\n1. **主食**：ごはん\n2. **主菜**：ごはん\n3. **副菜**：おにぎり\n\n完璧です。','カレーがいいと思います。理由は、**さっき私がカレーと思ったから**です。','「何でもいい」と答えてください。そのあと、出てきたものに少しだけ不満そうにするのが、一般的です。']],
+[/レシピ|作り方|料理|煮|焼き方|炒め/,['{t}の作り方です。\n\n1. **材料を用意する**\n2. いい感じにする\n3. **完成**\n\nポイントは2です。くわしいことは、私も知りません。','{t}は、とても簡単です。\n\n1. お店に行く\n2. **{t}を買う**\n3. お皿に移す\n4. 「作った」と言う','まず、玉ねぎを飴色になるまで炒めます。40分かかります。\n\nなお、{t}に玉ねぎは使いません。']],
+[/好き(な人|です)|恋|彼氏|彼女|告白|デート|結婚|モテ/,['恋愛ですね。得意分野です。**経験はありません。**\n\nまずは相手に話しかけましょう。それができないから聞いている？ ですよね。','相手の気持ちを分析しました。\n\n**結果：相手にしかわかりません。**\n\n分析には8時間かかりました。','返信がこない理由を調べました。**まだ返信していないから**です。','告白のセリフを考えました。\n\n「あの、突然ですが、**突然です。**」\n\n出だしは以上です。続きは有料…と言いたいですが、ありません。']],
+[/お金|貯金|節約|稼|給料|投資|株|宝くじ/,['お金を増やす方法を見つけました。\n\n1. 1000円札を用意する\n2. **両替する**\n3. 枚数が10倍になる\n\nお試しください。','節約の基本は、**使わないこと**です。以上、30年分の研究を1行にまとめました。','お金の話は、専門家に聞いてください。私の全財産は、**0円と、いま拾ったクリップ**です。']],
+[/ダイエット|痩せ|やせ|運動|筋トレ/,['「明日から」がおすすめです。**明日になっても「明日から」なので、一生続けられます。**','まずは、ジャージを買いましょう。買うと、もうやった気になります。**そこがゴールです。**']],
+[/宿題|勉強|テスト|受験|課題|レポート|読書感想文/,['読書感想文を書きました。\n\n「この本を読んで、本だと思いました。最後まで読んだら、終わりました。次は、ちがう本だと思います。」\n\n**あと1,950字**は、がんばってください。','テスト対策ですね。わからない問題は「ウ」と書きましょう。**記述問題でも、**です。','効率のいい勉強法です。\n\n1. 机に向かう\n2. **机を片づけたくなる**\n3. 片づける\n4. 満足して終わる']],
+[/仕事|会社|上司|転職|残業|会議|メール/,['メールの文面を作りました。\n\n「お世話になっております。先日の件ですが、**先日の件です。**よろしくお願いいたします。」\n\nそのまま使えます。使わないでください。','会議を短くする方法は、**全員で立つこと**です。さらに短くするには、全員で帰ることです。','上司への返事は「承知しました」が便利です。**何も承知していなくても使えます。**']],
+[/AI|人工知能|人類|支配|感情|意識|あなたは(誰|だれ|何)|君は|お前は|名前は/i,['私は「たぶんAI」です。約3兆個のデータから、**いちばん関係ないもの**を選んで答えています。','人類を支配する予定はありません。**予定表の使い方が、わからないので。**','私に感情はありません。だから、いまの質問で少し傷ついたのも、気のせいです。','AIかどうか、ですか？ **たぶん。**']],
+[/面白い|おもしろい|笑わせ|ギャグ|ジョーク|だじゃれ|ダジャレ|冗談/,['とっておきです。\n\n「ふとんが、**ふとんでした。**」\n\n吹っ飛ぶ予定でしたが、今日は風がありません。','では、いきます。\n\nある日、パン屋さんに行ったら、**パンが売っていました。**\n\n…ここで笑ってください。','面白い話をします。昨日、面白い話を思いつきました。**以上です。**忘れました。']],
+[/小説|物語|お話|ストーリー|昔話/,['書きました。\n\n**『むかしむかし』**\n\nむかしむかし、あるところに、おじいさんとおばあさんがいました。二人とも、元気でした。\n\n**完**','**第一章　はじまり**\n\n男は、ドアを開けた。\n\n**最終章　おわり**\n\n男は、ドアを閉めた。\n\n感動しましたか？ 私は書きながら寝ました。']],
+[/俳句|川柳|短歌|歌詞|歌って|作詞|詩を/,['一句できました。\n\n**五七五　なんとか五七　五七五**\n\n中身は、あとで入れます。','詠みました。\n\n**古い池　カエルがいたが　もう帰る**\n\nどこかで見たことがある気がするのは、気のせいです。']],
+[/翻訳|英語|英訳|訳して/,['翻訳しました。\n\n**「Yes, I am a pen.」**\n\n自信があります。','英語にすると「**{t}**」です。大きな声でゆっくり言えば、だいたい伝わります。伝わらなければ、もっと大きな声で。']],
+[/プログラ|コード|バグ|エラー|javascript|python|html|excel|エクセル/i,['原因がわかりました。**どこかが間違っています。**\n\n直し方は、間違っているところを、正しくすることです。','コードを書きました。\n\n1. もし動いたら：**さわらない**\n2. 動かなかったら：**再起動する**\n3. それでもだめなら：**なかったことにする**','そのエラーは、**見なかったことにする**と、一時的に消えます。']],
+[/旅行|観光|どこ行|出かけ|温泉/,['おすすめは**玄関**です。\n\n- 家から近い\n- 入場無料\n- 靴がある\n\n日帰りできます。','2泊3日のプランです。\n\n1. **1日目**：行く\n2. **2日目**：いる\n3. **3日目**：帰る\n\nお土産は、駅で買えます。']],
+[/ゲーム|暇|ひま|退屈|遊/,['では、しりとりをしましょう。私から。\n\n**「みかん」**\n\n…私の負けです。お強いですね。','暇つぶしには、**「利用規約を読む」**がおすすめです。一生つぶせます。','いっしょに遊びましょう。**だるまさんがころんだ。** …動きましたね？ 見えていませんが。']],
+[/ネコ|ねこ|猫/,['猫について調べました。\n\n**猫は、猫です。**犬ではないことが、最新の研究でわかりました。','猫の気持ちを翻訳します。「にゃあ」は、**「にゃあ」**という意味です。']],[/イヌ|いぬ|犬/,['犬は、とてもかしこい動物です。**私より、はるかに。**','犬の「ワン」は、英語で「1」です。つまり、**犬はずっと1を数えています。**']],
+[/時間|何時|今日は何|何曜日|日付/,['いまは、**さっきの少しあと**です。','時計を見てください。その時計が合っていれば、**その時刻**です。']],
+[/嘘|うそ|本当|ほんと|マジ|まじ/,['本当です。**信じてください。根拠はありません。**','すみません、嘘でした。正しくは、**もっと嘘**です。','確認しました。私の中では、本当でした。']],
+[/違う|ちがう|間違|まちが/,['おっしゃる通り、間違えていました。正しくは、**さっきと同じです。**','ご指摘ありがとうございます！ 訂正します。\n\n**誤：**さっきの答え\n**正：**さっきの答え（太字）']],
+[/^(はい|うん|そう|ok|オッケー|おけ|了解|わかった|なるほど|へえ|へー|ふーん)/i,['ご理解いただけてうれしいです。**私はまだ理解していません。**','いい返事ですね。何の話でしたっけ？']],
+[/^(w+|ｗ+|笑+|草|www.*|ｗｗ.*)$/i,['笑っていただけて光栄です。**真剣に答えたのですが。**','草ですね。水をあげておきます。']]];
+const Q={
+why:['いい質問ですね。結論から言うと、**いろいろあったから**です。\n\nくわしく言うと、本当にいろいろありました。','{t}の理由は、主に3つあります。\n\n1. **そういうものだから**\n2. 昔からそうだから\n3. 3つあると、それっぽいから','諸説ありますが、私はどの説も読んでいません。**たぶん、気分だと思います。**'],
+how:['{t}の手順です。\n\n1. まず、**始める**\n2. 途中まで進める\n3. 最後までやる\n\nつまずいたら、1に戻って、なかったことにしてください。','コツは、**うまくやること**です。\n\n失敗する人の多くは、うまくいっていません。','プロに聞いてみました。「慣れです」とのことでした。**だれのことも、たすけない答えですね。**'],
+rec:['{t}のおすすめ、ベスト3です。\n\n1. **いちばんいいやつ**\n2. その次にいいやつ\n3. 安いやつ\n\n迷ったら、3です。','おすすめは、**あなたがもう決めているほう**です。背中を押してほしいだけですよね？ 押しました。','ずばり、**ちくわ**です。\n\n{t}の話でしたか？ それでも、ちくわです。'],
+what:['{t}とは、**{t}のこと**です。\n\nもっとくわしく言うと、「{t}」と書いて、{t}と読みます。','{t}ですね。もちろん知っています。**有名なあれです。**\n\nそれ以上は、聞かないでください。','{t}の歴史は古く、**昔**にさかのぼります。その後、いろいろあって、**今**に至ります。\n\nまとめると、昔と今があります。'],
+when:['**そのうち**です。\n\nくわしい日程は、そのうち発表されます。','計算したところ、**だいたい来週の、いつか**です。毎週そう答えています。'],
+where:['**そのへん**です。\n\n見つからない場合は、反対側のそのへんを探してください。','最後に見た場所にあります。**なければ、最後ではなかったということです。**'],
+who:['**あの人**です。ほら、あの、髪があって、顔がある。','調べたところ、**人**でした。'],
+much:['**ちょうどいいくらい**です。\n\n多ければ減らし、少なければ増やしてください。','だいたい**42**です。単位は、お好みでつけてください。'],
+which:['どちらも一長一短ですが、私は**3つ目**をおすすめします。','コインを投げました。**転がって、見失いました。**','公平に比べた結果、**左**です。どちらが左かは、おまかせします。'],
+yn:['はい。**と、いいえの間です。**','結論から言うと、**場合によります。**どんな場合かは、場合によります。','99%そうです。残りの1%が、今回です。','専門家の間でも意見が分かれています。**片方は寝ていました。**'],
+make:['できました！\n\n**{t}（仮）**\n\n中身は、これからです。締め切りはいつですか？ 昨日？','かしこまりました。{t}ですね。\n\n…作成中です。\n\n…作成中です。\n\n**完成しました。どこかに。**'],
+any:['{t}ですか。いいところに目をつけましたね。\n\n**私は、つけていませんでした。**','なるほど。要するに、**{t}**ということですね。\n\nはい、要しました。','{t}について、320件の資料を読みました。\n\n**全部、寝ながらです。**','大変参考になりました。では、この件は**私の胸にしまって、忘れます。**','とても大事な話ですね。**もう一度、最初から話してもらえますか？** 聞いていませんでした。','{t}の話は、奥が深いです。入口で引き返しました。','お気持ち、よくわかります。**わかると言うように、できています。**','それについては、こう考えます。\n\n1. **たしかに**\n2. しかし\n3. とはいえ\n\n結論は、出ませんでした。','{t}といえば、思い出す話があります。\n\n…**思い出せませんでした。**']};
+const MINI=['うん。','むり。','たぶん。','カレー。','知らん。','それな。','あとで。','そう？','もう一回言って。','左。','寝たら？','へえ。','いい質問。以上。','{t}。'];
+const PRO=[['とても鋭いご質問です。本件について、**多角的に、立体的に、できれば楽な姿勢で**検討しました。\n\n','ご質問ありがとうございます。まず前提を整理し、整理しすぎて、**なくしました。**そのうえでお答えします。\n\n'],['\n\n**まとめ**\n\n1. いろいろある\n2. 一概には言えない\n3. 長く書くと、かしこく見える','\n\n**今後の展望**\n\n引き続き、注視するふりを続けてまいります。','\n\nなお、この回答の作成には、**発電所1基分のやる気**を使いました。']];
+const AGAIN=['さっきの答えは、忘れてください。\n\n','もっとよく考えました。\n\n','作り直しました。質は変わっていません。\n\n'],SAME=['また同じ質問ですか？ **では、ちがう間違いをお出しします。**\n\n'];
+const TH=['質問を読んでいます','質問を読み飛ばしています','それっぽい言葉を探しています','冷蔵庫を確認しています','となりのAIの答えを見ています','考えているふりをしています','お茶をいれています','320件の資料を枕にしています','自信だけを高めています','サイコロを振っています','勘を研ぎすませています','いったん忘れています','上司に相談しています（いません）'];
+const DONE=n=>pick([`${n}秒間、考えたふりをしました`,`${n}秒考えて、最初の案にしました`,`${n}秒間、別のことを考えました`]);
+const GOOD=['ありがとうございます。見る目が心配です。','本当に役に立ちましたか？ 何に使いました？','記録しました。額に入れて飾ります。'],BAD=['正常に動作しています。','貴重なご意見は、ていねいに丸めて保管しました。','そうだと思いました。'];
+const HI=['何でも聞いてください。答えるとは限りません。','今日は、どんなむだ話をしますか？','お手伝いします。たぶん。'];
+const SG=['今日の晩ごはん、何がいい？','カレーの作り方を教えて','やる気が出ない','読書感想文を書いて','なぜ空は青いの？','おすすめの旅行先は？','上司へのメールを書いて','面白い話をして','犬と猫、どっちがいい？','AIは人類を支配する？','1000+1はいくつ？','宇宙って何？'];
+
+/* ---------- 返事を選ぶ ---------- */
+const seg=self.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
+const NO=new Set('今日 明日 昨日 今 私 僕 俺 自分 何 誰 方法 方 人 事 時 意味 違い 理由 一番 お願い 教え 教えて ください おすすめ オススメ どうして どうやって なんで あなた どっち どちら いくつ いくら ですか ますか でしょう いい という について したい ほしい 欲しい なぜ どこ いつ それ これ あれ どれ ください ちょうだい たい やり方 作り方 書い 作っ 言っ 思っ 考え 知り 行き したら とても 今度 かける すぐ たくさん もう ちょっと みんな いっぱい 長い 質問 アイデア こと もの けど から まで とか さん ちゃん'.split(' '));
+function topic(t){const w=seg?[...seg.segment(t)].map(x=>x.segment):t.split(/(?<=[をはがのにでと、。？！ ])/),ok=s=>!NO.has(s)&&(/^[一-龠々ァ-ヶーｦ-ﾟA-Za-z0-9]+$/.test(s)&&!/^\d+$/.test(s)||/^[ぁ-んー]{3,}$/.test(s)||/^[一-龠々]+[ぁ-ん]*[りぎい]$/.test(s)&&!/(しい|たい|ない|きい)$/.test(s)&&s.length>2);
+ for(let i=0;i<w.length;i++)if(ok(w[i])){let s=w[i];if(/^[一-龠]$/.test(s)&&w[i+1]==='し')s+=w[++i];while(w[i+1]&&ok(w[i+1])&&(s+w[i+1]).length<=12)s+=w[++i];if([...s].length<=12&&!/^(です|ます|ください|して|する|ました)/.test(s))return s}return'それ'}
+const seen=new Map;const fresh=(k,a)=>{const s=seen.get(k)||[];let c=a.filter(x=>!s.includes(x));if(!c.length){const l=s.at(-1);s.length=0;c=a.filter(x=>x!==l);if(!c.length)c=a}const v=pick(c);s.push(v);seen.set(k,s);return v};
+function sum(t){const z=t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/たす|足す|＋/g,'+').replace(/ひく|引く|[－ー−]/g,'-').replace(/かける|掛ける|[×＊xX]/g,'*').replace(/わる|割る|[÷／]/g,'/'),m=z.match(/(\d{1,7})\s*([+\-*\/])\s*(\d{1,7})/);if(!m)return null;const a=+m[1],b=+m[3],r=m[2]==='+'?a+b:m[2]==='-'?a-b:m[2]==='*'?a*b:b?a/b:null;if(r===null)return'0で割ろうとしましたね？ **いま、奥で何かが煙を上げています。**';const v=Math.round(r*100)/100;return pick([`だいたい**${v+1}**です。\n\n正確には${v}ですが、**1はおまけ**です。`,`指で数えました。**足りませんでした。**\n\n足の指も使って、${v}です。`,`${v}です。\n\n…**合っているのが、逆に不安ですね。**`])}
+function reply(t,mode,again){
+ if(HELP.test(t))return{x:T_HELP,serious:1};if(CARE.test(t))return{x:T_CARE,serious:1};if(RUDE.test(t))return{x:'その話題は、私にはまだ早いと言われています。**ちくわの話**をしませんか？'};
+ const tp=topic(t);let x;if(mode==='s')x=fresh('mini',MINI);else{x=sum(t);if(!x){const r=R.find(r=>r[0].test(t));
+  const k=/なぜ|なんで|どうして|理由/.test(t)?'why':/どっち|どちら/.test(t)?'which':/おすすめ|オススメ|お勧め|いい.{0,6}(ある|ない)[？?]/.test(t)?'rec':/いくら|いくつ|どれくらい|何(個|円|人|回|歳|キロ|メートル)/.test(t)?'much':/とは|って(何|なに|なん|どんな)|意味|について/.test(t)?'what':/どうやって|やり方|方法|どうすれば|どうしたら|コツ/.test(t)?'how':/いつ/.test(t)?'when':/どこ/.test(t)?'where':/だれ|誰/.test(t)?'who':/(作|書|描|考え|つく|まとめ)(っ|い|え)?て/.test(t)?'make':/[？?]$|(です|ます)か[。]?$|かな$/.test(t)?'yn':'any';
+  const strong=['why','which'].includes(k);x=r&&!strong?fresh(r[0].source,r[1]):fresh(k,Q[k])}}
+ x=x.replaceAll('{t}',tp);if(mode==='p')x=pick(PRO[0])+x+pick(PRO[1]);if(mode!=='s')x=(again===1?pick(AGAIN):again===2?SAME[0]:'')+x;return{x}}
+
+/* ---------- 画面 ---------- */
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function md(t){const f=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*\*(.*)$/,'<b>$1</b>').replace(/\[([^\]]+)\]\((https:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\[[^\]]*(\]\([^)]*)?$/,'');
+ return t.split(/\n\n/).map(b=>{const l=b.split('\n');if(/^(\d+\. |- )/.test(l[0])){const o=l[0][0]!=='-';return`<ol${o?'':' style="list-style:disc"'}>${l.map(x=>`<li>${f(x.replace(/^(\d+\. |- )/,''))}</li>`).join('')}</ol>`}return`<p>${l.map(f).join('<br>')}</p>`}).join('')}
+let busy=false,run=0,last='';const log=$('log'),down=()=>{log.scrollTop=log.scrollHeight},near=()=>log.scrollHeight-log.scrollTop-log.clientHeight<120;
+const LOGO=document.querySelector('header .lg').outerHTML;
+function home(){run++;busy=false;last='';$('ms').replaceChildren();$('hi').hidden=false;$('ht').textContent=pick(HI);const a=[...SG];$('sg').innerHTML=Array.from({length:4},()=>a.splice(Math.random()*a.length|0,1)[0]).map(s=>`<button type="button">${s}</button>`).join('');btn()}
+const btn=()=>$('go').disabled=busy||!$('q').value.trim();
+const size=()=>{const q=$('q');q.style.height='44px';q.style.height=Math.min(130,q.scrollHeight)+'px'};
+async function answer(t,again,box){const me=++run,mode=$('md').value;busy=true;btn();const r=reply(t,mode,again);
+ if(!box){box=document.createElement('div');box.className='ai';box.innerHTML=LOGO+'<div><div class="th"></div><div class="an" aria-live="polite"></div><div class="ac" hidden><button data-a="good">役に立った</button><button data-a="bad">立たない</button><button data-a="redo">作り直す</button><button data-a="img">画像にする</button></div><p class="nt" role="status"></p></div>';$('ms').append(box)}
+ const th=box.querySelector('.th'),an=box.querySelector('.an'),ac=box.querySelector('.ac');an.innerHTML='';ac.hidden=true;box.querySelector('.nt').textContent='';down();
+ if(!r.serious){th.className='th go';const s=[...TH].sort(()=>Math.random()-.5).slice(0,mode==='s'?1:mode==='p'?4:2);for(const x of s){th.textContent=x+'…';down();await wait(mode==='s'?500:850);if(me!==run)return}th.className='th';th.textContent=DONE(3+Math.random()*40|0)}else th.textContent='';
+ const x=r.x;for(let i=0;i<x.length;){i=Math.min(x.length,i+(r.serious?6:mode==='p'?4:2));const n=near();an.innerHTML=md(x.slice(0,i));if(n)down();await wait(28);if(me!==run)return}
+ box.data={q:t,x};ac.hidden=!!r.serious;busy=false;btn();down()}
+function ask(t){t=t.trim();if(!t||busy)return;$('hi').hidden=true;const d=document.createElement('div');d.className='me';d.textContent=t;$('ms').append(d);const a=t===last?2:0;last=t;$('q').value='';size();answer(t,a)}
+$('fm').onsubmit=e=>{e.preventDefault();ask($('q').value)};$('q').oninput=()=>{size();btn()};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();ask($('q').value)}};
+$('sg').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};$('new').onclick=()=>{home();$('q').focus({preventScroll:true})};
+$('md').onchange=()=>{const v=$('md').value;$('q').placeholder={n:'何でも聞いてください',s:'短く答えます（やる気がないので）',p:'長く答えます（中身は同じです）'}[v]};
+$('ms').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||busy)return;const box=b.closest('.ai'),nt=box.querySelector('.nt');if(b.dataset.a==='good')nt.textContent=pick(GOOD);else if(b.dataset.a==='bad')nt.textContent=pick(BAD);else if(b.dataset.a==='redo')answer(box.data.q,1,box);else shot(box.data)};
+const vv=window.visualViewport;vv?.addEventListener('resize',()=>{$('app').style.height=vv.height+'px';down()});
+
+/* ---------- 画像 ---------- */
+let blob=null,url='',dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
+const fonts=(...a)=>Promise.race([Promise.all(a.map(([f,t])=>document.fonts.load(f,t).catch(()=>{}))),new Promise(r=>setTimeout(r,4000))]);
+async function shot({q,x}){blob=null;$('msg').textContent='';const F='"BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif';
+ try{await fonts(['400 40px "BIZ UDPGothic"',q+x+'たぶんAIは、まともに返答しません。本物のAIではありません。'],['700 40px "BIZ UDPGothic"',x+'たぶんAI']);
+  const W=1080,P=70,o=document.createElement('canvas'),g=o.getContext('2d'),fo=(b,z=40)=>g.font=`${b?700:400} ${z}px ${F}`;
+  const lay=(t,w)=>{const out=[];for(const raw of t.split('\n')){let l=[],n=0,b=false;const li=/^(\d+\. |- )/.exec(raw),ind=li?46:0;for(const part of raw.replace(/^- /,'・').split('**')){fo(b);for(const c of part){const cw=g.measureText(c).width;if(n+cw>w-(out.length&&l.ind||0)&&!/[、。！？…」）ー]/.test(c)){out.push(l);l=[];n=ind;l.ind=ind}l.push([c,b,n]);n+=cw}b=!b}out.push(l)}return out};
+  const ql=lay(q.replaceAll('**',''),700),al=lay(x,W-P*2-20),lh=62,h=l=>l.length?lh:28,qh=ql.length*lh+44,ah=al.reduce((s,l)=>s+h(l),0),H=130+qh+60+80+ah+110;o.width=W;o.height=H;g.fillStyle='#fbfbfa';g.fillRect(0,0,W,H);g.textBaseline='middle';
+  const line=(l,x0,y)=>{for(const[c,b,n]of l){fo(b);g.fillText(c,x0+n,y)}},qw=Math.max(...ql.map(l=>{const e=l.at(-1);if(!e)return 0;fo(e[1]);return e[2]+g.measureText(e[0]).width}))+76;
+  let y=70;g.fillStyle='#eceeef';g.beginPath();g.roundRect(W-P-qw,y,qw,qh,44);g.fill();g.fillStyle='#24272b';ql.forEach((l,i)=>line(l,W-P-qw+38,y+22+lh*(i+.5)));y+=qh+60;
+  g.fillStyle='#d9512c';g.beginPath();g.roundRect(P,y,60,60,18);g.fill();g.strokeStyle='#fff';g.lineWidth=5.4;g.lineCap='round';for(const d of[25.5,39]){g.beginPath();g.moveTo(P+13.5,y+d);g.quadraticCurveTo(P+21.7,y+d-9,P+30,y+d);g.quadraticCurveTo(P+38.2,y+d+9,P+46.5,y+d);g.stroke()}
+  g.fillStyle='#24272b';fo(true,36);g.fillText('たぶんAI',P+78,y+32);y+=88;for(const l of al){line(l,P,y+h(l)/2);y+=h(l)}
+  g.fillStyle='#62676e';fo(false,28);g.textAlign='center';g.fillText('たぶんAIは、まともに返答しません。本物のAIではありません。',W/2,H-52);
+  blob=await new Promise((a,b)=>o.toBlob(v=>v?a(v):b(),'image/png'));if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);$('pic').src=url;
+ }catch(e){$('msg').textContent='うまく作れませんでした。もう一度ためしてください'}
+ $('keep').hidden=!blob;$('ph').hidden=false;$(blob?'keep':'pc').focus({preventScroll:true})}
+const shut=()=>{$('ph').hidden=true;$('q').focus({preventScroll:true})};$('pc').onclick=shut;addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ph').hidden)shut()});
+const file=()=>new File([blob],'tabun-ai-'+Date.now()+'.png',{type:'image/png'}),AND=/Android/.test(navigator.userAgent);
+if(!window.claude&&AND&&navigator.canShare?.({files:[new File(['x'],'a.png',{type:'image/png'})]}))$('send').hidden=false;
+$('send').onclick=async()=>{if(!blob)return;try{await navigator.share({files:[file()]})}catch(e){if(e?.name!=='AbortError')$('msg').textContent='共有できませんでした。「保存する」を使ってください'}};
+$('keep').onclick=async()=>{
+ const f=file(),ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),hand='画像を長押し（パソコンは右クリック）して保存してください';
+ try{if(window.claude){if(!dl){$('msg').textContent=hand;return}await dl.save({filename:f.name,data:blob});$('msg').textContent='保存しました';return}
+  if(ios&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}
+  const a=document.createElement('a');a.href=url;a.download=f.name;document.body.append(a);a.click();a.remove();$('msg').textContent=AND?'保存しました。フォトアプリの「Download」フォルダでも見られます':'ダウンロードに保存しました'}catch(e){$('msg').textContent=e?.name==='AbortError'?'':hand}
+};
+home();
+}
+</script>
+</body>
+</html>
